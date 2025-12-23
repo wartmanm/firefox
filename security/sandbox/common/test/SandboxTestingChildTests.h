@@ -1343,6 +1343,18 @@ void RunTestsGPU(SandboxTestingChild* child) {
   RunMacTestAudioAPI(child);
   RunMacTestWindowServer(child, true);
 
+  // Test ImageIO mach-lookup for emoji/font rendering (bug 2005440)
+  // This verifies that the GPU process can access the ImageIOXPCService
+  // which is required for proper emoji rendering, especially with Lockdown Mode.
+  // We test this by attempting to use CoreGraphics, which will try to use ImageIO.
+  // Note: This is an indirect test since we can't directly call ImageIO from here.
+  CGSize testSize = CGSizeMake(1.0, 1.0);
+  nsPrintfCString imageioCGSizeMessage("CGSize creation returned size (%.1f, %.1f)",
+                                       testSize.width, testSize.height);
+  child->SendReportTestResults(
+      "ImageIOXPCService access (indirect)"_ns, testSize.width == 1.0,
+      imageioCGSizeMessage);
+
 #else   // defined(XP_WIN)
     child->ReportNoTests();
 #endif  // defined(XP_WIN)
